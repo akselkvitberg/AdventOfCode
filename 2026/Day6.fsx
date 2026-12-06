@@ -9,10 +9,10 @@ example
 // %%
 
 let parseLine line =
-    let [|Int id; connections|] = Split "-" line
+    let [|Int light; connections|] = Split "-" line
     Split "," connections
     |> Array.map int
-    |> Array.collect (fun c -> [|id,c; c,id|])
+    |> Array.collect (fun c -> [|light,c; c,light|])
 
 let parse input : Map<int, Set<int>> =
     input
@@ -28,26 +28,26 @@ parse example
 // %%
 let buildGrid edgeMap =
     let size = Map.count edgeMap |> float |> sqrt |> int
-    let isBorder id = Map.find id edgeMap |> Set.count < 4
+    let isBorder light = Map.find light edgeMap |> Set.count < 4
     let corner = edgeMap |> Map.findKey (fun _ s -> s.Count = 2)
 
     let coords = [ for y in 0 .. size - 1 do for x in 0 .. size - 1 -> x, y ]
 
     let step (grid, placed) (x, y) =
-        let unplacedNbrs p =
+        let remainingEdges p =
             grid
             |> Map.tryFind p
-            |> Option.map (fun id -> edgeMap[id] - placed)
+            |> Option.map (fun light -> Set.difference edgeMap[light] placed)
 
-        let node =
-            match [ unplacedNbrs (x - 1, y); unplacedNbrs (x, y - 1) ] |> List.choose id with
+        let light =
+            match [ remainingEdges (x - 1, y); remainingEdges (x, y - 1) ] |> List.choose id with
             | [] -> corner
             | sets ->
                 let candidates = Set.intersectMany sets
-                if candidates.Count = 1 then Seq.head candidates
+                if candidates.Count = 1 then Seq.exactlyOne candidates
                 else candidates |> Seq.find isBorder
 
-        Map.add (x, y) node grid, Set.add node placed
+        Map.add (x, y) light grid, Set.add light placed
 
     coords
     |> List.fold step (Map.empty, Set.empty)
