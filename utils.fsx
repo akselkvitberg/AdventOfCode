@@ -45,7 +45,9 @@ let GetRawExample (day: int) (id: int) =
         let html = get $"/{year}/day/{day}"
         let pattern = @"<pre><code>(.*?)</code></pre>"
         let matches = Regex.Matches(html, pattern, RegexOptions.Singleline)
-        WebUtility.HtmlDecode matches[id - 1].Groups[1].Value)
+        // examples often highlight parts with <em>; drop all tags, keep the text
+        Regex.Replace(matches[id - 1].Groups[1].Value, "<[^>]+>", "")
+        |> WebUtility.HtmlDecode)
 
 /// Example block number `id` from the puzzle page, trimmed
 let GetExample (day: int) (id: int) = (GetRawExample day id).Trim()
